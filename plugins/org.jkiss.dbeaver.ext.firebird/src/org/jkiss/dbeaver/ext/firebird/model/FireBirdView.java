@@ -70,6 +70,10 @@ public class FireBirdView extends GenericView implements FireBirdTableBase, DBSO
         return columns;
     }
 
+    public synchronized List<FireBirdTableDependency> getDependencies(@NotNull DBRProgressMonitor monitor) throws DBException {
+        return FireBirdUtils.readTableDependencies(monitor, this);
+    }
+
     public String getColumnDomainType(DBRProgressMonitor monitor, FireBirdTableColumn column) throws DBException {
         if (columnDomainTypes == null) {
             columnDomainTypes = FireBirdUtils.readColumnDomainTypes(monitor, this);

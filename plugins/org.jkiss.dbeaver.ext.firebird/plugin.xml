@@ -19,6 +19,13 @@
                 label="Firebird"
                 icon="icons/firebird_icon.png"
                 dialect="firebird">
+
+            <treeInjection path="generic/catalog/schema/table">
+                <folder label="%tree.viewdeps.node.name" icon="#columns" description="%tree.viewdeps.node.tip" navigable="false">
+                    <items label="%tree.viewdeps.node.name" itemLabel="%tree.viewdep.node.name" path="dependency" property="dependencies" navigable="false"/>
+                </folder>
+            </treeInjection>
+
             <drivers managable="true">
 
                 <driver

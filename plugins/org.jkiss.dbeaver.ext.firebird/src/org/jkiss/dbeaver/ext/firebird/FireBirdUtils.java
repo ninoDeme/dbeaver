@@ -343,4 +343,38 @@ public class FireBirdUtils {
         }
 
     }
+
+    public static List<org.jkiss.dbeaver.ext.firebird.model.FireBirdTableDependency> readTableDependencies(DBRProgressMonitor monitor, GenericTableBase table) throws DBException {
+        List<org.jkiss.dbeaver.ext.firebird.model.FireBirdTableDependency> dependencies = new ArrayList<>();
+        try (JDBCSession session = DBUtils.openMetaSession(monitor, table, "Load column references")) {
+            try (JDBCPreparedStatement dbStat = session.prepareStatement(
+                "SELECT D.RDB$DEPENDENT_NAME, D.RDB$DEPENDENT_TYPE,\n" +
+                "  CASE D.RDB$DEPENDENT_TYPE\n" +
+                "    WHEN 1 THEN D.RDB$DEPENDENT_NAME\n" +
+                "    WHEN 2 THEN (SELECT T.RDB$RELATION_NAME FROM RDB$TRIGGERS T WHERE T.RDB$TRIGGER_NAME = D.RDB$DEPENDENT_NAME)\n" +
+                "    ELSE NULL\n" +
+                "  END AS RDB$RELATION_NAME,\n" +
+                "  D.RDB$FIELD_NAME AS RDB$BASE_FIELD\n" +
+                "FROM RDB$DEPENDENCIES D\n" +
+                "WHERE D.RDB$DEPENDED_ON_NAME = ?\n" +
+                "ORDER BY D.RDB$DEPENDENT_NAME"
+            )) {
+                dbStat.setString(1, table.getName());
+                try (JDBCResultSet dbResult = dbStat.executeQuery()) {
+                    while (dbResult.next()) {
+                        String dependentName = JDBCUtils.safeGetString(dbResult, "RDB$DEPENDENT_NAME");
+                        int dependentType = JDBCUtils.safeGetInt(dbResult, "RDB$DEPENDENT_TYPE");
+                        String relationName = JDBCUtils.safeGetString(dbResult, "RDB$RELATION_NAME");
+                        String fieldName = JDBCUtils.safeGetString(dbResult, "RDB$BASE_FIELD");
+                        if (dependentName != null) {
+                            dependencies.add(new org.jkiss.dbeaver.ext.firebird.model.FireBirdTableDependency(table, dependentName, dependentType, relationName, fieldName));
+                        }
+                    }
+                }
+            } catch (SQLException e) {
+                throw new DBException("Error reading column references", e);
+            }
+        }
+        return dependencies;
+    }
 }

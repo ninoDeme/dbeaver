@@ -28,6 +28,8 @@ public interface FireBirdTableBase {
 
     List<FireBirdTableColumn> getAttributes(@NotNull DBRProgressMonitor monitor) throws DBException;
 
+    List<FireBirdTableDependency> getDependencies(@NotNull DBRProgressMonitor monitor) throws DBException;
+
     String getColumnDomainType(DBRProgressMonitor monitor, FireBirdTableColumn column) throws DBException;
 
 }
