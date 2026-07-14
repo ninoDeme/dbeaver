@@ -181,7 +181,25 @@ public abstract class NodeListControl extends ObjectListControl<DBNNode>
                 return new TreeContentProvider() {
                     @Override
                     public boolean hasChildren(Object parentElement) {
-                        return parentElement instanceof DBNDatabaseNode node && node.hasChildren(false);
+                        if (parentElement instanceof DBNDatabaseNode node) {
+                            try {
+                                DBNNode[] children = DBNUtils.getNodeChildrenFiltered(new VoidProgressMonitor(), node, false);
+                                if (children != null) {
+                                    for (DBNNode child : children) {
+                                        if (child instanceof DBNDatabaseNode dbChild) {
+                                            if (dbChild.getMeta().isNavigable() || dbChild.getMeta().isInline()) {
+                                                return true;
+                                            }
+                                        } else {
+                                            return true;
+                                        }
+                                    }
+                                }
+                            } catch (DBException e) {
+                                log.error(e);
+                            }
+                        }
+                        return false;
                     }
 
                     @Override
@@ -192,9 +210,18 @@ public abstract class NodeListControl extends ObjectListControl<DBNNode>
                                 DBNNode[] children = DBNUtils.getNodeChildrenFiltered(new VoidProgressMonitor(), node, false);
                                 if (ArrayUtils.isEmpty(children)) {
                                     return null;
-                                } else {
-                                    return children;
                                 }
+                                List<DBNNode> filtered = new ArrayList<>();
+                                for (DBNNode child : children) {
+                                    if (child instanceof DBNDatabaseNode dbChild) {
+                                        if (dbChild.getMeta().isNavigable() || dbChild.getMeta().isInline()) {
+                                            filtered.add(child);
+                                        }
+                                    } else {
+                                        filtered.add(child);
+                                    }
+                                }
+                                return filtered.isEmpty() ? null : filtered.toArray(new DBNNode[0]);
                             } catch (DBException e) {
                                 log.error(e);
                             }
